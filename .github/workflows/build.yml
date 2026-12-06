@@ -1,0 +1,36 @@
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - SmartWake.zip
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip
+        run: rm -rf SmartWake && unzip -q SmartWake.zip
+      - name: Build
+        run: bash SmartWake/ci/build.sh
+        env:
+          APP_BUNDLE_ID: ${{ vars.APP_BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD_NUMBER: ${{ github.run_number }}
+      - name: IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartWake-ipa
+          path: ${{ runner.temp }}/out/SmartWake.ipa
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: ${{ runner.temp }}/logs
